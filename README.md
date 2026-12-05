@@ -59,7 +59,8 @@ GitHub repository secrets and variable before using **Actions → Deploy
 Cloudflare Worker → Run workflow**:
 
 - Secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`
-- Variables: `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `RESEND_FROM_EMAIL`
+- Variables: `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`,
+  `RESEND_FROM_EMAIL`
 
 After the first deploy, add these under the Worker **Settings → Variables and
 Secrets**. Keep the sensitive values as secrets:
@@ -70,6 +71,9 @@ The workflow maps the two GitHub variables to Worker variables during deploy.
 
 The R2 integration uses a native Worker binding to the existing `gudangin`
 bucket, so the app does not need R2 S3 API credentials for server-side access.
+The deployment targets the existing `gudangin` Worker and replaces its current
+placeholder code. `NEXT_PUBLIC_APP_URL` should be set to the production
+`workers.dev` URL.
 The deployment workflow is manual so it will not deploy until you explicitly
 run it. Configure a Cloudflare API token scoped to this account and with the
 minimum Worker deployment permissions required by Wrangler. Runtime credentials
