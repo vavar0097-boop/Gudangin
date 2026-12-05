@@ -1,7 +1,6 @@
 import { auth } from "@clerk/nextjs/server";
-import { HeadBucketCommand } from "@aws-sdk/client-s3";
 import { Resend } from "resend";
-import { getR2Client } from "@/lib/r2";
+import { getR2Bucket } from "@/lib/r2";
 import { getPrismaClient } from "@/lib/prisma";
 
 type CheckStatus = "connected" | "not_configured" | "failed";
@@ -44,13 +43,6 @@ export async function POST() {
   }
 
   const resendConfigured = Boolean(process.env.RESEND_API_KEY);
-  const r2Configured = Boolean(
-    process.env.R2_ACCOUNT_ID &&
-      process.env.R2_ACCESS_KEY_ID &&
-      process.env.R2_SECRET_ACCESS_KEY &&
-      process.env.R2_BUCKET_NAME,
-  );
-
   const services = await Promise.all([
     Promise.resolve<ServiceResult>({
       name: "Clerk",
@@ -60,12 +52,8 @@ export async function POST() {
     checkService("Neon", Boolean(process.env.DATABASE_URL), async () => {
       await getPrismaClient().$queryRaw`SELECT 1`;
     }),
-    checkService("R2", r2Configured, async () => {
-      const bucketName = process.env.R2_BUCKET_NAME;
-      if (!bucketName) {
-        throw new Error("R2_BUCKET_NAME is required.");
-      }
-      await getR2Client().send(new HeadBucketCommand({ Bucket: bucketName }));
+    checkService("R2", true, async () => {
+      await (await getR2Bucket()).list({ limit: 1 });
     }),
     checkService("Resend", resendConfigured, async () => {
       const apiKey = process.env.RESEND_API_KEY;

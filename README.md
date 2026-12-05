@@ -10,7 +10,7 @@ Requirements: Node.js 20.9 or later and npm.
 1. Copy `.env.example` to `.env.local` and add development credentials.
 2. Set `DATABASE_URL` to Neon's pooled connection URL and `DIRECT_URL` to its
    direct connection URL.
-3. Configure Clerk, Resend, and an R2 S3 API token and bucket.
+3. Configure Clerk and Resend; the local Worker setup binds the existing R2 bucket.
 4. Install dependencies and generate the Prisma client:
 
    ```powershell
@@ -43,19 +43,37 @@ npm run db:migrate
 
 ## Cloudflare Workers
 
-This app uses the OpenNext Cloudflare adapter. Copy `.dev.vars.example` to
-`.dev.vars` for local Worker preview, then configure the credentials as Worker
-secrets/variables in Cloudflare. `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` must also
-be supplied to the build because it is a public build-time value.
+This app is a full-stack Next.js app and deploys to **Cloudflare Workers** using
+the OpenNext adapter. Cloudflare Pages is not used; Pages is only appropriate
+here if the app is changed to a static export.
 
 ```powershell
+npx wrangler login
 npm run preview
 npm run deploy
 ```
 
-The R2 integration uses the S3-compatible endpoint. Create the bucket and an
-R2 API token with the minimum required bucket permissions before running the
-connection check.
+For local Worker preview, copy `.dev.vars.example` to `.dev.vars`. Set
+`NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` in the build environment. Add the following
+GitHub repository secrets and variable before using **Actions → Deploy
+Cloudflare Worker → Run workflow**:
+
+- Secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`
+- Variables: `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `RESEND_FROM_EMAIL`
+
+After the first deploy, add these under the Worker **Settings → Variables and
+Secrets**. Keep the sensitive values as secrets:
+
+- Secrets: `CLERK_SECRET_KEY`, `DATABASE_URL`, `RESEND_API_KEY`
+
+The workflow maps the two GitHub variables to Worker variables during deploy.
+
+The R2 integration uses a native Worker binding to the existing `gudangin`
+bucket, so the app does not need R2 S3 API credentials for server-side access.
+The deployment workflow is manual so it will not deploy until you explicitly
+run it. Configure a Cloudflare API token scoped to this account and with the
+minimum Worker deployment permissions required by Wrangler. Runtime credentials
+are set directly in Cloudflare and are not copied into GitHub Actions.
 
 OpenNext reports limited Windows support. If the Worker preview build fails
 with a symlink permission error, run it from WSL/Linux or a Linux CI runner.

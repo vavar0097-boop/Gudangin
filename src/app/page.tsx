@@ -26,13 +26,8 @@ const integrations = [
   },
   {
     name: "Cloudflare R2",
-    configured: Boolean(
-      process.env.R2_ACCOUNT_ID &&
-        process.env.R2_ACCESS_KEY_ID &&
-        process.env.R2_SECRET_ACCESS_KEY &&
-        process.env.R2_BUCKET_NAME,
-    ),
-    detail: "Penyimpanan dokumen dan bukti kirim",
+    configured: true,
+    detail: "Worker binding ke bucket gudangin",
   },
 ];
 
