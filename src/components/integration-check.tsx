@@ -42,7 +42,7 @@ export function IntegrationCheck() {
         <div>
           <h2 id="check-title">Tes koneksi layanan</h2>
           <p>
-            Menguji sesi Clerk, query Neon, akses bucket R2, dan token Resend.
+            Menguji sesi Clerk, query Neon, daftar objek R2, dan token Resend.
             Tidak ada email yang dikirim.
           </p>
         </div>
@@ -70,8 +70,8 @@ export function IntegrationCheck() {
       )}
       {requestError && <p className="check-error" role="alert">{requestError}</p>}
       <p className="check-note">
-        Tes akan membaca status sesi dan menjalankan query SELECT 1, HEAD bucket,
-        serta pemeriksaan daftar domain Resend.
+        Tes membaca status sesi, menjalankan query SELECT 1, membaca paling banyak
+        satu nama objek dari R2, serta memeriksa daftar domain Resend.
       </p>
     </section>
   );

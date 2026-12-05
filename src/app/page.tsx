@@ -16,7 +16,7 @@ const integrations = [
   },
   {
     name: "Neon",
-    configured: Boolean(process.env.DATABASE_URL && process.env.DIRECT_URL),
+    configured: Boolean(process.env.DATABASE_URL),
     detail: "PostgreSQL untuk data WMS",
   },
   {

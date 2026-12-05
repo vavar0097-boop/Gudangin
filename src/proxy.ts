@@ -13,7 +13,7 @@ const handleClerk = clerkConfigured
     })
   : null;
 
-export default function middleware(request: NextRequest, event: NextFetchEvent) {
+export default function proxy(request: NextRequest, event: NextFetchEvent) {
   if (!handleClerk) {
     return NextResponse.next();
   }

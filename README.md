@@ -26,8 +26,9 @@ Requirements: Node.js 20.9 or later and npm.
 
 The application shows an integration setup checklist until Clerk is configured.
 After signing in, use **Jalankan tes** to check the Clerk session, run `SELECT 1`
-against Neon, verify access to the R2 bucket, and validate the Resend API key by
-listing domains. The check does not send email or modify stored data.
+against Neon, list at most one object name from R2, and validate the Resend API
+key by listing domains. The R2 check requires bucket listing permission. The
+check does not send email or modify stored data.
 
 ## Database
 
