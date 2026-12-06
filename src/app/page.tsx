@@ -164,4 +164,3 @@ function AuthenticatedDashboard({ user }: { user: AuthenticatedUser }) {
     </main>
   );
 }
-
