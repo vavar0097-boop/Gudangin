@@ -131,6 +131,7 @@ function AuthenticatedDashboard({ user }: { user: AuthenticatedUser }) {
         <div className="signed-in-user">
           <span>{user.email ?? "Pengguna aktif"}</span>
           <strong>{roleLabels[user.role]}</strong>
+          <Link className="secondary-button" href="/master-data">Data master</Link>
           {user.role === UserRole.OWNER && (
             <Link className="secondary-button" href="/users">Akun staf</Link>
           )}

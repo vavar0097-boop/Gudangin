@@ -38,10 +38,26 @@ or modify stored data.
 
 ## Database
 
-The Prisma schema stores user profiles, password hashes, sessions, and WMS
-roles. Passwords are hashed with PBKDF2-HMAC-SHA-256; sessions use random
-HTTP-only cookies whose hashes are stored in Neon. New accounts must be created
-by the owner; public signup is disabled.
+The Prisma schema includes the email/password identity and the first WMS data
+foundation for one company with multiple warehouses and bin-level locations:
+
+- Product catalog, categories, units of measure, customers, and suppliers.
+- Stock balances and a movement ledger, plus receipts and count adjustments.
+- Sales orders with approval/fulfillment states and location-level reservations.
+- Partial deliveries, invoices, payment allocations, and collection follow-ups.
+- User attribution and audit events for operational records.
+
+Inventory quantities use each product's base unit. Monetary values default to
+IDR. `InventoryMovement` records the stock history; `InventoryBalance` is the
+current on-hand projection and must be updated in the same database transaction
+as each posted movement. Approval reserves stock; dispatch reduces on-hand stock.
+The initial master-data UI at `/master-data` supports units, categories, products,
+customers, warehouses, and warehouse locations. Stock receipt, adjustment,
+order-approval/reservation, and dispatch workflows still need to be implemented.
+
+Passwords are hashed with PBKDF2-HMAC-SHA-256; sessions use random HTTP-only
+cookies whose hashes are stored in Neon. New accounts must be created by the
+owner; public signup is disabled.
 
 Apply the migration after setting `DIRECT_URL`:
 
@@ -49,8 +65,9 @@ Apply the migration after setting `DIRECT_URL`:
 npm run db:migrate
 ```
 
-For an already-deployed production database, run `npx prisma migrate deploy`
-from a trusted terminal after configuring `DIRECT_URL`.
+For an already-deployed production database, run
+`npm run db:migrate:deploy` from a trusted terminal after configuring
+`DIRECT_URL`.
 
 ## Cloudflare Workers
 
