@@ -1,23 +1,21 @@
-import { UserButton } from "@clerk/nextjs";
-import { auth, currentUser } from "@clerk/nextjs/server";
+import { UserRole } from "@/generated/prisma/enums";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { Suspense } from "react";
 import { IntegrationCheck } from "@/components/integration-check";
+import type { AuthenticatedUser } from "@/lib/auth-session";
+import { getAuthenticatedUser, hasConfiguredOwner } from "@/lib/auth-session";
 
 const integrations = [
   {
-    name: "Clerk",
-    configured: Boolean(
-      process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && process.env.CLERK_SECRET_KEY,
-    ),
-    detail: "Login dan sesi pengguna",
+    name: "Login email/password",
+    configured: Boolean(process.env.DATABASE_URL && process.env.OWNER_SETUP_TOKEN),
+    detail: "Akun dan sesi disimpan di Neon",
   },
   {
     name: "Neon",
     configured: Boolean(process.env.DATABASE_URL),
-    detail: "PostgreSQL untuk data WMS",
+    detail: "PostgreSQL untuk akun dan data WMS",
   },
   {
     name: "Resend",
@@ -31,22 +29,34 @@ const integrations = [
   },
 ];
 
-const clerkConfigured =
-  Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY) &&
-  Boolean(process.env.CLERK_SECRET_KEY);
+const roleLabels: Record<UserRole, string> = {
+  PENDING: "Menunggu aktivasi",
+  OWNER: "Owner",
+  SALES: "Sales",
+  SALES_ADMIN: "Admin Sales",
+  FINANCE: "Keuangan",
+  COLLECTION: "Penagihan",
+  DELIVERY: "Pengiriman",
+  WAREHOUSE: "Gudang",
+};
 
 export default async function Home() {
   await connection();
 
-  if (!clerkConfigured) {
+  if (!process.env.DATABASE_URL) {
     return <SetupPage />;
   }
 
-  return (
-    <Suspense fallback={<LoadingPage />}>
-      <AuthenticatedDashboard />
-    </Suspense>
-  );
+  if (!(await hasConfiguredOwner())) {
+    redirect("/setup/owner");
+  }
+
+  const user = await getAuthenticatedUser();
+  if (!user) {
+    redirect("/sign-in");
+  }
+
+  return <AuthenticatedDashboard user={user} />;
 }
 
 function SetupPage() {
@@ -64,8 +74,8 @@ function SetupPage() {
         <div className="eyebrow">MANAJEMEN GUDANG, SATU TEMPAT</div>
         <h1>Fondasi WMS kamu sedang disiapkan.</h1>
         <p className="setup-intro">
-          Lengkapi environment variables layanan berikut untuk mengaktifkan login
-          dan menjalankan tes koneksi.
+          Lengkapi environment production berikut untuk mengaktifkan login dan
+          menjalankan tes koneksi.
         </p>
 
         <div className="setup-progress">
@@ -90,31 +100,24 @@ function SetupPage() {
         </div>
 
         <div className="setup-instructions">
-          <strong>Mulai konfigurasi lokal</strong>
-          <code>Copy-Item .env.example .env.local</code>
+          <strong>Konfigurasi Worker production</strong>
           <p>
-            Isi nilainya di <code>.env.local</code>, lalu jalankan{" "}
-            <code>npm run dev</code>. Jangan membagikan secret atau commit file
-            environment.
+            Tambahkan <code>DATABASE_URL</code> dan <code>OWNER_SETUP_TOKEN</code>{" "}
+            sebagai secrets, lalu jalankan migrasi Prisma. File environment lokal
+            tidak otomatis dipakai oleh Worker.
           </p>
         </div>
         <p className="setup-footnote">
-          Perlu bantuan membuat akun layanan? Gunakan dokumentasi resmi Neon,
-          Clerk, Resend, dan Cloudflare.
+          Login memakai email/password, sesi tersimpan di Neon, dan pendaftaran
+          umum ditutup.
         </p>
       </section>
     </main>
   );
 }
 
-async function AuthenticatedDashboard() {
-  const { userId } = await auth();
-  if (!userId) {
-    redirect("/sign-in");
-  }
-
-  const user = await currentUser();
-  const firstName = user?.firstName ?? "Tim Gudang";
+function AuthenticatedDashboard({ user }: { user: AuthenticatedUser }) {
+  const firstName = user.fullName?.split(/\s+/)[0] ?? "Tim Gudang";
 
   return (
     <main className="dashboard-shell">
@@ -126,8 +129,14 @@ async function AuthenticatedDashboard() {
           </span>
         </Link>
         <div className="signed-in-user">
-          <span>{user?.primaryEmailAddress?.emailAddress ?? "Pengguna aktif"}</span>
-          <UserButton />
+          <span>{user.email ?? "Pengguna aktif"}</span>
+          <strong>{roleLabels[user.role]}</strong>
+          {user.role === UserRole.OWNER && (
+            <Link className="secondary-button" href="/users">Akun staf</Link>
+          )}
+          <form action="/api/auth/logout" method="post">
+            <button className="secondary-button" type="submit">Keluar</button>
+          </form>
         </div>
       </header>
 
@@ -146,8 +155,8 @@ async function AuthenticatedDashboard() {
           <div>
             <strong>Langkah berikutnya</strong>
             <p>
-              Setelah semua koneksi lulus, kita lanjutkan dengan migrasi skema
-              WMS dan dashboard operasional per role.
+              Setelah semua koneksi lulus, kita lanjutkan dengan dashboard
+              operasional dan alur kerja sesuai role.
             </p>
           </div>
         </div>
@@ -156,10 +165,3 @@ async function AuthenticatedDashboard() {
   );
 }
 
-function LoadingPage() {
-  return (
-    <main className="setup-shell">
-      <div className="loading-card">Memeriksa sesi pengguna…</div>
-    </main>
-  );
-}

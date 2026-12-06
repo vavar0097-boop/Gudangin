@@ -1,5 +1,5 @@
-import { auth } from "@clerk/nextjs/server";
 import { Resend } from "resend";
+import { getAuthenticatedUser } from "@/lib/auth-session";
 import { getR2Bucket } from "@/lib/r2";
 import { getPrismaClient } from "@/lib/prisma";
 
@@ -30,24 +30,16 @@ async function checkService(
 }
 
 export async function POST() {
-  if (!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY || !process.env.CLERK_SECRET_KEY) {
-    return Response.json(
-      { error: "Konfigurasi Clerk belum lengkap." },
-      { status: 503 },
-    );
-  }
-
-  const { userId } = await auth();
-  if (!userId) {
+  if (!(await getAuthenticatedUser())) {
     return Response.json({ error: "Silakan login untuk menjalankan tes." }, { status: 401 });
   }
 
   const resendConfigured = Boolean(process.env.RESEND_API_KEY);
   const services = await Promise.all([
     Promise.resolve<ServiceResult>({
-      name: "Clerk",
+      name: "Login",
       status: "connected",
-      detail: "Sesi pengguna aktif",
+      detail: "Email/password dan sesi aktif",
     }),
     checkService("Neon", Boolean(process.env.DATABASE_URL), async () => {
       await getPrismaClient().$queryRaw`SELECT 1`;

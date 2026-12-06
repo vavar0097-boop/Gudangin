@@ -19,12 +19,37 @@ enum UserRole {
 }
 
 model UserProfile {
-  id          String   @id @default(cuid())
-  clerkUserId String   @unique
-  fullName    String?
-  email       String?
-  role        UserRole @default(PENDING)
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id           String        @id @default(cuid())
+  fullName     String?
+  email        String?       @unique
+  passwordHash String?
+  role         UserRole      @default(PENDING)
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  sessions     AuthSession[]
+}
+
+model AuthSession {
+  id        String      @id @default(cuid())
+  tokenHash String      @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime    @default(now())
+  user      UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model AuthSetupState {
+  key         String    @id
+  completedAt DateTime?
+}
+
+model AuthThrottle {
+  key             String    @id
+  attempts        Int       @default(0)
+  windowStartedAt DateTime  @default(now())
+  blockedUntil    DateTime?
 }

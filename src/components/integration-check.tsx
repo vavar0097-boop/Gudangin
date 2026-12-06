@@ -42,7 +42,7 @@ export function IntegrationCheck() {
         <div>
           <h2 id="check-title">Tes koneksi layanan</h2>
           <p>
-            Menguji sesi Clerk, query Neon, daftar objek R2, dan token Resend.
+            Menguji sesi login, query Neon, daftar objek R2, dan token Resend.
             Tidak ada email yang dikirim.
           </p>
         </div>
