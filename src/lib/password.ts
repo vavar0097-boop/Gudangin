@@ -1,6 +1,7 @@
 import { isValidPassword } from "@/lib/auth-validation";
 
-const ITERATIONS = 600_000;
+// Cloudflare Workers rejects PBKDF2 iteration counts above 100,000.
+const ITERATIONS = 100_000;
 const FORMAT = "pbkdf2-sha256";
 const VERIFIER_CONTEXT = new TextEncoder().encode("gudangin-password-verifier-v1");
 
@@ -70,7 +71,7 @@ export async function verifyPassword(password: string, encodedHash: string) {
     format !== FORMAT ||
     !Number.isSafeInteger(iterations) ||
     iterations < ITERATIONS ||
-    iterations > 1_200_000 ||
+    iterations > ITERATIONS ||
     !salt ||
     salt.length !== 16 ||
     !verifier ||
